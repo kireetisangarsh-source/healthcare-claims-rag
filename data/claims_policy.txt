@@ -1,0 +1,13 @@
+Healthcare Claims Policy
+
+Claims must include a valid patient ID, provider ID, diagnosis code, procedure code, billed amount, and claim submission date.
+
+Claims may be denied if prior authorization is missing, if the diagnosis and procedure code do not match, if the claim is submitted more than once, or if the patient eligibility is expired.
+
+Approved claims are reimbursed based on payer rules, provider contract rates, and medical necessity validation.
+
+Pending claims require additional documentation before adjudication can be completed.
+
+For denied claims, the denial reason must be reviewed before resubmission. Claims denied due to missing prior authorization require payer review. Claims denied due to invalid diagnosis and procedure mapping require correction before the claim can be resubmitted.
+
+For pending claims, additional documents such as clinical notes, provider details, or billing records may be required before final adjudication.

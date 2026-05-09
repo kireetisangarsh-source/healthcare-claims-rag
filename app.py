@@ -1,0 +1,87 @@
+import streamlit as st
+from src.rag_pipeline import get_rag_answer
+from src.claims_analysis import get_claim_details, calculate_kpis, load_claims_data
+
+st.set_page_config(
+    page_title="Healthcare Claims RAG Assistant",
+    layout="wide"
+)
+
+st.title("Healthcare Claims Policy RAG Assistant")
+
+st.write(
+    "Ask questions about healthcare claims, denial reasons, reimbursement rules, and billing policies."
+)
+
+tab1, tab2, tab3, tab4 = st.tabs(
+    ["RAG Chatbot", "Claim Lookup", "KPI Dashboard", "Claims Data"]
+)
+
+with tab1:
+    st.subheader("Ask a Claims Policy Question")
+
+    question = st.text_input(
+        "Example: What are common claim denial reasons?"
+    )
+
+    if st.button("Get Answer"):
+        if question:
+            answer, sources, context, confidence_score = get_rag_answer(question)
+
+            st.subheader("AI Answer")
+            st.write(answer)
+
+            st.subheader("Confidence Score")
+            st.write(f"{confidence_score}%")
+
+            st.subheader("Sources Used")
+            for source in sources:
+                st.write(source)
+
+            with st.expander("View Retrieved Context"):
+                st.write(context)
+        else:
+            st.warning("Please enter a question.")
+
+with tab2:
+    st.subheader("Claim Lookup")
+
+    claim_id = st.text_input(
+        "Enter Claim ID",
+        placeholder="Example: CLM1002"
+    )
+
+    if st.button("Search Claim"):
+        if claim_id:
+            claim = get_claim_details(claim_id)
+
+            if claim:
+                st.success("Claim found.")
+                st.json(claim)
+            else:
+                st.error("Claim not found.")
+        else:
+            st.warning("Please enter a claim ID.")
+
+with tab3:
+    st.subheader("Operational KPI Dashboard")
+
+    kpis = calculate_kpis()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Total Claims", kpis["total_claims"])
+    col2.metric("Approval Rate", f'{kpis["approval_rate"]}%')
+    col3.metric("Denial Rate", f'{kpis["denial_rate"]}%')
+    col4.metric("Pending Rate", f'{kpis["pending_rate"]}%')
+
+    col5, col6, col7 = st.columns(3)
+
+    col5.metric("Total Billed", f'${kpis["total_billed"]}')
+    col6.metric("Total Approved", f'${kpis["total_approved"]}')
+    col7.metric("Reimbursement Variance", f'${kpis["reimbursement_variance"]}')
+
+with tab4:
+    st.subheader("Synthetic Claims Dataset")
+    df = load_claims_data()
+    st.dataframe(df)

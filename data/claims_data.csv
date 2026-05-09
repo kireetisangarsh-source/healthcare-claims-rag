@@ -1,0 +1,11 @@
+claim_id,patient_id,provider_id,diagnosis_code,procedure_code,claim_status,denial_reason,billed_amount,approved_amount,claim_submission_date,payment_date
+CLM1001,P1001,PR201,E11.9,99213,Approved,None,450,380,2025-01-05,2025-01-12
+CLM1002,P1002,PR202,I10,93000,Denied,Missing prior authorization,700,0,2025-01-08,
+CLM1003,P1003,PR203,J45.909,94640,Approved,None,520,460,2025-01-10,2025-01-18
+CLM1004,P1004,PR204,M54.5,97110,Denied,Invalid diagnosis procedure mapping,800,0,2025-01-12,
+CLM1005,P1005,PR205,R07.9,71046,Pending,Documentation under review,650,0,2025-01-15,
+CLM1006,P1006,PR206,K21.9,43239,Approved,None,1200,980,2025-01-17,2025-01-25
+CLM1007,P1007,PR207,N39.0,81001,Denied,Duplicate claim submission,300,0,2025-01-20,
+CLM1008,P1008,PR208,E78.5,80061,Approved,None,250,210,2025-01-22,2025-01-29
+CLM1009,P1009,PR209,R51.9,70450,Denied,Expired member eligibility,900,0,2025-01-24,
+CLM1010,P1010,PR210,M25.561,73560,Approved,None,780,640,2025-01-27,2025-02-04

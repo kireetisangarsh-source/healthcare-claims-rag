@@ -1,0 +1,21 @@
+Claim Denial Rules
+
+A claim can be denied for the following reasons:
+
+1. Missing prior authorization
+2. Invalid diagnosis procedure mapping
+3. Duplicate claim submission
+4. Expired member eligibility
+5. Missing clinical documentation
+6. Incorrect provider information
+7. Claim submitted after the allowed filing period
+
+Claims denied due to missing prior authorization require review from the payer before resubmission.
+
+Claims denied due to invalid diagnosis procedure mapping require correction of the diagnosis code or procedure code before resubmission.
+
+Claims denied due to duplicate submission should be checked against previously submitted claim IDs.
+
+Claims denied due to expired member eligibility require verification of patient coverage for the service date.
+
+Claims denied due to missing clinical documentation require provider notes or supporting medical records.

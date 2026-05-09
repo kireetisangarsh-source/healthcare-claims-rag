@@ -1,0 +1,17 @@
+Reimbursement Policy
+
+Approved claims are reimbursed based on the approved amount after applying payer contract rules.
+
+The reimbursement variance is calculated as billed amount minus approved amount.
+
+Claims with zero approved amount are usually denied or still pending review.
+
+Payment is usually processed within 5 to 10 business days after claim approval.
+
+If the billed amount is greater than the approved amount, the difference is considered reimbursement variance.
+
+Denied claims do not receive payment unless the claim is corrected, resubmitted, reviewed, and approved.
+
+Pending claims require additional adjudication before reimbursement can be calculated.
+
+Approved amount depends on provider contract rate, payer rules, medical necessity validation, and claim eligibility.
