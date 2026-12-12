@@ -1,0 +1,60 @@
+name: Tests and container build
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ""
+      ENABLE_SEMANTIC: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q src tests eval app.py
+      - run: python -m unittest discover -s tests -v
+      - run: python -m eval.run
+      - run: docker build -t rag-demo:ci .
+      - name: Start containers and smoke test HTTP endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker logs rag-api || true
+            docker logs rag-ui || true
+            docker rm -f rag-api rag-ui || true
+          }
+          trap cleanup EXIT
+          docker run -d --name rag-api -p 127.0.0.1:8000:8000 -e APP_API_TOKEN=ci-only -e OPENAI_API_KEY= rag-demo:ci
+          docker run -d --name rag-ui -p 127.0.0.1:8501:8501 -e REQUIRE_UI_PASSWORD=1 -e UI_DEMO_PASSWORD=ci-only rag-demo:ci streamlit run app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+          wait_for_http() {
+            local url="$1" container="$2"
+            for attempt in $(seq 1 60); do
+              if curl --silent --fail --connect-timeout 2 --max-time 5 "$url" >/dev/null; then
+                echo "$container is ready (attempt $attempt)"
+                return 0
+              fi
+              if [ "$(docker inspect -f '{{.State.Running}}' "$container")" != true ]; then
+                echo "$container exited before becoming ready"
+                return 1
+              fi
+              sleep 2
+            done
+            echo "Timed out waiting for $container at $url"
+            return 1
+          }
+          wait_for_http http://127.0.0.1:8000/health rag-api
+          wait_for_http http://127.0.0.1:8501/_stcore/health rag-ui
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"question":"test"}' http://127.0.0.1:8000/v1/ask)" = 401
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer ci-only' -H 'Content-Type: application/json' -d '{"question":"test"}' http://127.0.0.1:8000/v1/ask)" = 503
+          echo "Staging smoke checks passed (no live model credentials)."

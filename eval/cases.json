@@ -1,0 +1,14 @@
+[
+  {
+    "question": "What happens if prior authorization is missing?",
+    "source": "claims_policy.txt"
+  },
+  {
+    "question": "What information is required for claim submission?",
+    "source": "claims_policy.txt"
+  },
+  {
+    "question": "How are approved claims reimbursed?",
+    "source": "claims_policy.txt"
+  }
+]
