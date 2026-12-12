@@ -1,9 +1,5 @@
 streamlit
 pandas
-langchain
-langchain-community
-langchain-openai
-faiss-cpu
+scikit-learn
+openai>=1.55,<3
 python-dotenv
-openai
-tiktoken

@@ -1,4 +1,7 @@
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
 from src.rag_pipeline import get_rag_answer
 from src.claims_analysis import get_claim_details, calculate_kpis, load_claims_data
 
@@ -26,20 +29,22 @@ with tab1:
 
     if st.button("Get Answer"):
         if question:
-            answer, sources, context, confidence_score = get_rag_answer(question)
+            result = get_rag_answer(question)
 
-            st.subheader("AI Answer")
-            st.write(answer)
+            st.subheader("Policy Response")
+            st.caption(f"Mode: {result.mode}")
+            st.write(result.text)
 
-            st.subheader("Confidence Score")
-            st.write(f"{confidence_score}%")
+            st.subheader("Retrieval Similarity")
+            st.write(f"{result.retrieval_score:.3f}")
+            st.caption("Lexical similarity, not probability of answer correctness.")
 
             st.subheader("Sources Used")
-            for source in sources:
+            for source in result.sources:
                 st.write(source)
 
             with st.expander("View Retrieved Context"):
-                st.write(context)
+                st.write(result.context)
         else:
             st.warning("Please enter a question.")
 
