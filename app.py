@@ -23,6 +23,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 with tab1:
     st.subheader("Ask a Claims Policy Question")
 
+    st.caption("Synthetic data only. Do not enter real patient or customer information.")
     question = st.text_input(
         "Example: What are common claim denial reasons?"
     )
@@ -34,10 +35,12 @@ with tab1:
             st.subheader("Policy Response")
             st.caption(f"Mode: {result.mode}")
             st.write(result.text)
+            if result.mode != "llm":
+                st.info("No generated answer was returned. Review the status above.")
 
-            st.subheader("Retrieval Similarity")
+            st.subheader("Retrieval Rank Score")
             st.write(f"{result.retrieval_score:.3f}")
-            st.caption("Lexical similarity, not probability of answer correctness.")
+            st.caption("Rank fusion score, not probability of answer correctness.")
 
             st.subheader("Sources Used")
             for source in result.sources:
