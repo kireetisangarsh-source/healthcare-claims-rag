@@ -24,3 +24,16 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m eval.run
       - run: docker build -t rag-demo:ci .
+      - name: Start containers and smoke test HTTP endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name rag-api -p 127.0.0.1:8000:8000 -e APP_API_TOKEN=ci-only rag-demo:ci
+          docker run -d --name rag-ui -p 127.0.0.1:8501:8501 -e REQUIRE_UI_PASSWORD=1 -e UI_DEMO_PASSWORD=ci-only rag-demo:ci streamlit run app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+          trap 'docker logs rag-api; docker logs rag-ui; docker rm -f rag-api rag-ui' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8501/_stcore/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"question":"test"}' http://127.0.0.1:8000/v1/ask)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer ci-only' -H 'Content-Type: application/json' -d '{"question":"test"}' http://127.0.0.1:8000/v1/ask)" = 503
+          echo "Staging smoke checks passed (no live model credentials)."

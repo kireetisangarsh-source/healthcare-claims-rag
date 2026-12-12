@@ -42,3 +42,11 @@ Three-question smoke test measures document hit@4 and retrieval latency, not ans
 - Health checks process; readiness checks config/index, not live model availability. API logs request IDs, modes and latency without questions.
 - Source-ID validation does not prove entailment. Human review is required; do not make automated claims or lending decisions.
 - Next: larger labeled evaluation dataset, answer-faithfulness tests, token usage tracking, distributed tracing, pgvector if corpus grows, orchestration and cloud deployment. No real users or compliance certification claimed.
+
+## Staging and hosted demo
+
+CI builds and starts both containers and checks HTTP health, authentication and missing-credential handling without calling a paid model. These containers are temporary CI staging services, not a persistent deployment.
+
+To run a real model integration check, set the repository Actions secret OPENAI_API_KEY, then run the **Live LLM smoke test** workflow manually. It makes paid API calls on synthetic policy text. Never paste secrets into issues, commits or logs.
+
+For a private hosted Streamlit demo, deploy app.py from main after merge. Configure OPENAI_API_KEY, REQUIRE_UI_PASSWORD=1 and a strong UI_DEMO_PASSWORD as secret environment settings; use host-level private access in addition to the basic demo password. Never expose the unauthenticated local UI publicly. Keep the API private unless TLS, rate limits, and stronger authentication are configured. This is a synthetic-data portfolio demonstration, not a regulated enterprise production service.

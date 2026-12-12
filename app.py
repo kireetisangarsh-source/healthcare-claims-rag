@@ -10,6 +10,25 @@ st.set_page_config(
     layout="wide"
 )
 
+# Require a demo password when hosting the UI outside the local machine.
+import hmac
+import os
+
+if os.getenv("REQUIRE_UI_PASSWORD", "0") == "1":
+    expected = os.getenv("UI_DEMO_PASSWORD", "")
+    if not expected:
+        st.error("Demo access has not been configured.")
+        st.stop()
+    if not st.session_state.get("demo_authenticated", False):
+        supplied = st.text_input("Demo access password", type="password")
+        if st.button("Unlock demo"):
+            if hmac.compare_digest(supplied.encode(), expected.encode()):
+                st.session_state["demo_authenticated"] = True
+                st.rerun()
+            else:
+                st.error("Incorrect password.")
+        st.stop()
+
 st.title("Healthcare Claims Policy RAG Assistant")
 
 st.write(
