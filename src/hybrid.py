@@ -1,5 +1,6 @@
 """Persistent embedding cache and hybrid retrieval for small corpora."""
 import hashlib
+from functools import lru_cache
 import json
 import os
 import sqlite3
@@ -40,12 +41,32 @@ def document_vectors(chunks, model):
         return np.asarray([found[i] for i in range(len(chunks))], dtype=float)
 
 
-def semantic_scores(question, chunks):
+@lru_cache(maxsize=128)
+def query_vector(question, model, credential_scope):
+    # In-memory only, bounded; credential fingerprint isolates rotated keys.
+    return tuple(_embed([question], model)[0])
+
+
+def semantic_scores(question, chunks, metrics=None):
+    import time
+    start = time.perf_counter()
     model = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
     matrix = document_vectors(chunks, model)
-    query = np.asarray(_embed([question], model)[0], dtype=float)
+    if metrics is not None:
+        metrics["document_vectors_ms"] = round((time.perf_counter()-start)*1000, 2)
+    start = time.perf_counter()
+    scope = hashlib.sha256(os.getenv("OPENAI_API_KEY", "").encode()).hexdigest()
+    before = query_vector.cache_info().hits
+    query = np.asarray(query_vector(question, model, scope), dtype=float)
+    if metrics is not None:
+        metrics["query_embedding_ms"] = round((time.perf_counter()-start)*1000, 2)
+        metrics["query_cache_hit"] = query_vector.cache_info().hits > before
+    start = time.perf_counter()
     norms = np.maximum(np.linalg.norm(matrix, axis=1) * np.linalg.norm(query), 1e-12)
-    return (matrix @ query) / norms
+    scores = (matrix @ query) / norms
+    if metrics is not None:
+        metrics["vector_scoring_ms"] = round((time.perf_counter()-start)*1000, 2)
+    return scores
 
 
 def fuse(lexical, semantic, top_k=4):
