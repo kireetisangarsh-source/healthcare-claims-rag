@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import re
+import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -15,6 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 POLICY_FILES = ["claims_policy.txt","denial_rules.txt","reimbursement_policy.txt"]
 LOG = logging.getLogger(__name__)
 MAX_QUESTION = 2000
+_TIMINGS = ContextVar('rag_timings', default=None)
+
+
+def _mark(name, start):
+    metrics = _TIMINGS.get()
+    if metrics is not None:
+        metrics[name] = round((time.perf_counter()-start)*1000, 2)
 
 
 @dataclass(frozen=True)
@@ -51,17 +60,24 @@ def build_index():
 
 
 def retrieve(question, top_k=4):
+    start = time.perf_counter()
     chunks, vectorizer, matrix = build_index()
     query = vectorizer.transform([question])
     # TF-IDF vectors are L2-normalized, so dot product equals cosine similarity.
     scores = (matrix @ query.T).toarray().ravel()
+    _mark('lexical_ms', start)
     semantic = None
     if os.getenv("OPENAI_API_KEY") and os.getenv("ENABLE_SEMANTIC", "1") == "1":
         try:
-            semantic = semantic_scores(question, chunks)
+            semantic = semantic_scores(question, chunks, _TIMINGS.get())
+            if _TIMINGS.get() is not None:
+                _TIMINGS.get()['semantic_ok'] = True
         except Exception:
             LOG.warning("Embedding retrieval unavailable; using lexical retrieval.")
-    return [(chunks[i], float(score)) for i, score in fuse(scores, semantic, top_k)]
+    start = time.perf_counter()
+    result = [(chunks[i], float(score)) for i, score in fuse(scores, semantic, top_k)]
+    _mark('rank_fusion_ms', start)
+    return result
 
 
 def _validate_response(payload, allowed):
@@ -85,6 +101,7 @@ def _generate(question, chunks):
 
     client = OpenAI(timeout=20.0, max_retries=1)
     evidence = [{"id": chunk.source, "text": chunk.content} for chunk in chunks]
+    start = time.perf_counter()
     response = client.chat.completions.create(
         model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         temperature=0,
@@ -102,8 +119,12 @@ def _generate(question, chunks):
             {"role": "user", "content": json.dumps({"question": question, "evidence": evidence})},
         ],
     )
+    _mark('llm_ms', start)
+    start = time.perf_counter()
     raw = response.choices[0].message.content
-    return _validate_response(json.loads(raw or "{}"), {chunk.source for chunk in chunks})
+    result = _validate_response(json.loads(raw or "{}"), {chunk.source for chunk in chunks})
+    _mark('validation_ms', start)
+    return result
 
 
 def get_rag_answer(question):
@@ -112,6 +133,7 @@ def get_rag_answer(question):
         return Answer("Enter a question of 1–2000 characters.", (), "", 0.0, "invalid")
     if not os.getenv("OPENAI_API_KEY"):
         return Answer("Configure OPENAI_API_KEY to enable LLM-generated answers.", (), "", 0.0, "not_configured")
+    start = time.perf_counter()
     try:
         records = [Chunk(source, content) for source, content in record_evidence(question)]
     except ValueError:
@@ -119,6 +141,7 @@ def get_rag_answer(question):
     except Exception:
         LOG.warning("Record lookup unavailable.")
         return Answer("Record lookup unavailable. Please retry or seek human review.", (), "", 0.0, "unavailable")
+    _mark('record_lookup_ms', start)
     retrieval_question = re.sub(r"\b(?:CLM\d+|LN\d+)\b", "", question, flags=re.I).strip()
     matches = retrieve(retrieval_question) if retrieval_question else []
     if not matches and not records:
@@ -135,3 +158,15 @@ def get_rag_answer(question):
         LOG.warning("Policy generation unavailable.")
         return Answer("LLM generation unavailable. Please retry or seek human review.",
                       (), "", score, "unavailable")
+
+
+def profile_answer(question):
+    metrics = {"semantic_ok": False}
+    token = _TIMINGS.set(metrics)
+    start = time.perf_counter()
+    try:
+        answer = get_rag_answer(question)
+        return answer, metrics
+    finally:
+        metrics["total_ms"] = round((time.perf_counter()-start)*1000, 2)
+        _TIMINGS.reset(token)
