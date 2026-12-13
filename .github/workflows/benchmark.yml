@@ -1,0 +1,57 @@
+name: Live performance benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      requests:
+        description: Number of requests (1-50)
+        default: "12"
+      workers:
+        type: choice
+        options: ["1", "2", "5"]
+        default: "1"
+      model:
+        type: choice
+        options: ["gpt-4o-mini", "gpt-4.1-mini"]
+        default: gpt-4o-mini
+      stream:
+        type: boolean
+        default: false
+      input_rate:
+        description: Input USD per million tokens (optional)
+        default: ""
+      output_rate:
+        description: Output USD per million tokens (optional)
+        default: ""
+      embedding_rate:
+        description: Embedding USD per million tokens (optional)
+        default: ""
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      N: ${{ inputs.requests }}
+      W: ${{ inputs.workers }}
+      MODEL: ${{ inputs.model }}
+      STREAM: ${{ inputs.stream }}
+      IN_RATE: ${{ inputs.input_rate }}
+      OUT_RATE: ${{ inputs.output_rate }}
+      EMB_RATE: ${{ inputs.embedding_rate }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run bounded live benchmark
+        shell: bash
+        run: |
+          args=(--requests "$N" --workers "$W" --model "$MODEL")
+          if [[ "$STREAM" == true ]]; then args+=(--stream); fi
+          if [[ -n "$IN_RATE" ]]; then args+=(--input-usd-per-million "$IN_RATE"); fi
+          if [[ -n "$OUT_RATE" ]]; then args+=(--output-usd-per-million "$OUT_RATE"); fi
+          if [[ -n "$EMB_RATE" ]]; then args+=(--embedding-usd-per-million "$EMB_RATE"); fi
+          python -m eval.benchmark "${args[@]}"
