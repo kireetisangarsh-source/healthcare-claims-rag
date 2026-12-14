@@ -8,12 +8,13 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from src.rag_pipeline import get_rag_answer, build_index
+from src.rag_pipeline import build_index, profile_answer
+from src.operations import limiter, observe, metrics_snapshot
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("rag.api")
-app = FastAPI(title="healthcare claims AI copilot", docs_url=None, redoc_url=None)
+app = FastAPI(title="healthcare claims AI copilot", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 class Question(BaseModel):
@@ -44,11 +45,19 @@ def ready():
     return {"status": "configured", "live_provider_verified": False}
 
 
+@app.get("/metrics", dependencies=[Depends(authorize)])
+def metrics():
+    return metrics_snapshot()
+
+
 @app.post("/v1/ask", dependencies=[Depends(authorize)])
 def ask(request: Question):
     request_id = str(uuid4())
     start = time.perf_counter()
-    result = get_rag_answer(request.question)
+    if not limiter.allow():
+        raise HTTPException(429, "Request rate exceeded", headers={"Retry-After": "60"})
+    result, stages = profile_answer(request.question)
+    observe(result.mode, stages)
     elapsed = round((time.perf_counter() - start) * 1000, 1)
     log.info("request_id=%s mode=%s latency_ms=%s", request_id, result.mode, elapsed)
     if result.mode in {"not_configured", "unavailable"}:
