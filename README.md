@@ -58,3 +58,7 @@ The manual Live LLM smoke test now performs two sequential requests: cold query 
 ## Live performance benchmark
 
 Manually run Live performance benchmark with 12 requests and one worker first. Compare gpt-4o-mini and gpt-4.1-mini in separate runs with identical inputs and settings (model access required). Optional streaming measures first content-token latency; streamed JSON is buffered and validated before display, not shown unvalidated. Reports successful-request P50/P95/P99 (nearest rank), mean, throughput, errors, expected-source hits and token counts. Supply current provider rates per million tokens to estimate cost; missing usage and retries limit estimates. No hard spending guarantee. Three repeated synthetic questions are a small workload, not a quality or production scale test. Cache-hit timing is only reliable sequentially. Maximum 50 requests and five workers per run. Prompt is compact and completion cap is 350 tokens; verify quality before claiming improvement.
+
+## Policy quality regression
+
+Manual **Live policy quality evaluation** runs 14 synthetic policy questions, including two unsupported or adversarial questions. Expected answer terms, source document and abstention are checked; semantic retrieval must succeed. These are heuristic checks and may reject valid paraphrases or accept incomplete answers. They do not establish factual entailment or a hallucination rate. Review failures before release. Live tests incur provider charges; no automatic paid runs are enabled.
