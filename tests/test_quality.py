@@ -14,3 +14,12 @@ class QualityTests(unittest.TestCase):
         case = {"expected": "abstained", "source": None, "terms": []}
         self.assertTrue(evaluate(case, Answer("No evidence", (), "", 0, "abstained"))["passed"])
         self.assertFalse(evaluate(case, Answer("Unavailable", (), "", 0, "unavailable"))["passed"])
+
+    def test_case_nine_paraphrase_and_missing_condition(self):
+        case = {"expected": "llm", "source": "policy.txt", "terms": ["correct", "approved"],
+                "concepts": [["correct", "fix"], ["resubmit", "submit again"], ["review"], ["approv"]]}
+        good = Answer("No. Fix the claim, submit again, obtain review and approval.", ("data/policy.txt#p7",), "", 0, "llm")
+        bad = Answer("No. Fix the claim and obtain approval.", ("data/policy.txt#p7",), "", 0, "llm")
+        self.assertTrue(evaluate(case, good)["passed"])
+        self.assertFalse(evaluate(case, good)["terms_ok"])
+        self.assertFalse(evaluate(case, bad)["passed"])
