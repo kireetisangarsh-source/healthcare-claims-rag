@@ -35,7 +35,7 @@ class AdvancedTests(unittest.TestCase):
     def test_auth(self):
         client = TestClient(app)
         self.assertEqual(client.post("/v1/ask", json={"question": "test"}).status_code, 401)
-        with patch("src.api.get_rag_answer", return_value=Answer("Generated", ("source",), "hidden", .02, "llm")):
+        with patch("src.api.profile_answer", return_value=(Answer("Generated", ("source",), "hidden", .02, "llm"), {"total_ms": 1})):
             result = client.post("/v1/ask", json={"question": "test"},
                                  headers={"Authorization": "Bearer test-token"})
             self.assertEqual(result.status_code, 200)

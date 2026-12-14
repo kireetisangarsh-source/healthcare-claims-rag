@@ -2,7 +2,8 @@ import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
-from src.rag_pipeline import get_rag_answer
+from src.rag_pipeline import profile_answer
+from src.operations import limiter, observe
 from src.claims_analysis import get_claim_details, calculate_kpis, load_claims_data
 
 st.set_page_config(
@@ -49,7 +50,11 @@ with tab1:
 
     if st.button("Get Answer"):
         if question:
-            result = get_rag_answer(question)
+            if not limiter.allow():
+                st.warning("Request rate exceeded. Try again later.")
+                st.stop()
+            result, stages = profile_answer(question)
+            observe(result.mode, stages)
 
             st.subheader("Policy Response")
             st.caption(f"Mode: {result.mode}")
