@@ -66,3 +66,6 @@ Manual **Live policy quality evaluation** runs 14 synthetic policy questions, in
 ## Operational controls
 
 Authenticated GET /metrics reports process-local request modes, reported tokens and mean latency over up to 1,000 recent completed requests. Both UI and API enforce a shared per-process sliding window (RAG_REQUESTS_PER_MINUTE, default 30). Separate containers/workers have separate budgets; this is not distributed rate limiting or a hard spending cap. Metrics omit questions and answers. Keep behind private host access and TLS; do not expose the demo as a public healthcare service. For persistent telemetry, export aggregate metrics to a managed monitoring service.
+
+### Quality diagnostics
+The quality workflow logs only its fixed synthetic test questions, reference answers, generated answers and cited source IDs for manual review. Case 9 checks correction, resubmission, review and approval with accepted wording variants, retaining the old exact keyword flag for comparison. Concept matching does not establish negation, factual entailment or hallucination rate; inspect answers before declaring quality acceptable. Never run this workflow on private or real patient data.
