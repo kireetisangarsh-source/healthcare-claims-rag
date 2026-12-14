@@ -155,36 +155,12 @@ def _generate(question, chunks):
 
 
 def get_rag_answer(question):
-    question = question.strip()
-    if not question or len(question) > MAX_QUESTION:
-        return Answer("Enter a question of 1–2000 characters.", (), "", 0.0, "invalid")
-    if not os.getenv("OPENAI_API_KEY"):
-        return Answer("Configure OPENAI_API_KEY to enable LLM-generated answers.", (), "", 0.0, "not_configured")
-    start = time.perf_counter()
-    try:
-        records = [Chunk(source, content) for source, content in record_evidence(question)]
-    except ValueError:
-        return Answer("Ask about one valid synthetic record at a time.", (), "", 0.0, "invalid")
-    except Exception:
-        LOG.warning("Record lookup unavailable.")
-        return Answer("Record lookup unavailable. Please retry or seek human review.", (), "", 0.0, "unavailable")
-    _mark('record_lookup_ms', start)
-    retrieval_question = re.sub(r"\b(?:CLM\d+|LN\d+)\b", "", question, flags=re.I).strip()
-    matches = retrieve(retrieval_question) if retrieval_question else []
-    if not matches and not records:
-        return Answer("No matching policy evidence found. Please seek human review.",
-                      (), "", 0.0, "abstained")
-    chunks = records + [chunk for chunk, _ in matches]
-    sources = tuple(chunk.source for chunk in chunks)
-    context = "\n\n".join(f"[{chunk.source}]\n{chunk.content}" for chunk in chunks)
-    score = matches[0][1] if matches else 0.0
-    try:
-        answer, cited = _generate(question, chunks)
-        return Answer(answer, cited, context, score, "llm" if cited else "abstained")
-    except Exception:
-        LOG.warning("Policy generation unavailable.")
-        return Answer("LLM generation unavailable. Please retry or seek human review.",
-                      (), "", score, "unavailable")
+    from src.orchestration import workflow
+    metrics = _TIMINGS.get()
+    result = workflow().invoke({"question": question, "metrics": metrics})
+    if metrics is not None:
+        metrics.update(result["metrics"] or {})
+    return result["answer"]
 
 
 def profile_answer(question):
