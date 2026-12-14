@@ -69,3 +69,7 @@ Authenticated GET /metrics reports process-local request modes, reported tokens 
 
 ### Quality diagnostics
 The quality workflow logs only its fixed synthetic test questions, reference answers, generated answers and cited source IDs for manual review. Case 9 checks correction, resubmission, review and approval with accepted wording variants, retaining the old exact keyword flag for comparison. Concept matching does not establish negation, factual entailment or hallucination rate; inspect answers before declaring quality acceptable. Never run this workflow on private or real patient data.
+
+## LangGraph orchestration
+
+The active RAG pipeline is a compiled StateGraph with input validation, deterministic read-only record lookup, hybrid policy retrieval, and grounded generation/citation validation. Conditional edges stop early for invalid requests, missing configuration, unavailable evidence, or abstention. The graph does not let an LLM choose arbitrary tools, execute writes, or automatically decide claims. Human review is recommended on abstention; no persisted human approval workflow or agent memory is implemented. Existing API, UI and benchmark entry points remain unchanged. Re-run live evaluation and benchmark after this change.
